@@ -497,9 +497,9 @@
   <div class="document-header">
     <div class="field-label">Título</div>
     <input class="editable-title" id="doc-title" type="text"
-      value="" placeholder="Título do documento" />
+      value="Foco nos objetivos de mais longo prazo" />
     <div class="field-label" style="margin-top:1.25rem;">Introdução</div>
-    <textarea class="editable-body" id="doc-body" rows="4" placeholder="Escreva uma introdução..."></textarea>
+    <textarea class="editable-body" id="doc-body" rows="4">Para promover melhorias em nossa vida, precisamos pensar em nossos objetivos de mais longo prazo. Por exemplo, se quisesse entrar em forma, você teria que se exercitar mesmo quando não tivesse vontade. Na coluna da esquerda, liste alguns objetivos de mais longo prazo. Na coluna do meio, liste alguns comportamentos que precisaria colocar em prática para atingir esse objetivo. Na coluna da direita, liste como você se sentiria no futuro (daqui a alguns meses) se realizasse de forma consistente o comportamento registrado na coluna do meio.</textarea>
   </div>
 
   <div class="col-config-bar">
@@ -544,7 +544,11 @@
 <script>
   const STORAGE_KEY = 'objetivos-editor';
 
-  const DEFAULT_COLUMNS = ['Coluna 1', 'Coluna 2', 'Coluna 3'];
+  const DEFAULT_COLUMNS = [
+    'Objetivo de mais longo prazo',
+    'O que preciso fazer agora',
+    'Como eu me sentiria no futuro'
+  ];
   const DEFAULT_ROWS = [['', '', '']];
 
   function loadState() {
