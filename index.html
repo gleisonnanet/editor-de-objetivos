@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Editor de Objetivos</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #1a1814;
+      --ink-mid: #5a564f;
+      --ink-light: #9a9590;
+      --paper: #faf9f6;
+      --paper-warm: #f3f1ec;
+      --paper-card: #ffffff;
+      --border: #dedad2;
+      --border-strong: #b5b0a8;
+      --accent: #2c5f4a;
+      --danger: #8b2020;
+      --danger-light: #f9eded;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* TOP BAR */
+    .top-bar {
+      background: var(--paper-card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    @media (max-width: 480px) { .top-bar { padding: 0 1rem; } }
+
+    .app-logo {
+      font-family: 'Lora', serif;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+    }
+    .app-label {
+      font-size: 11px;
+      color: var(--ink-light);
+      background: var(--paper-warm);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 7px;
+      margin-left: 7px;
+    }
+    .top-bar-actions { display: flex; gap: 8px; align-items: center; }
+
+    .btn {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 6px;
+      padding: 7px 14px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .btn-ghost { background: transparent; color: var(--ink-mid); border-color: var(--border); }
+    .btn-ghost:hover, .btn-ghost:active { background: var(--paper-warm); border-color: var(--border-strong); color: var(--ink); }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover, .btn-primary:active { background: #234d3b; }
+    .btn-sm { font-size: 12px; padding: 5px 10px; }
+
+    /* Hide text labels on small screens */
+    @media (max-width: 480px) {
+      .btn-label { display: none; }
+      .btn { padding: 7px 10px; }
+      .hide-mobile { display: none !important; }
+    }
+
+    /* MAIN */
+    .main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 5rem;
+    }
+    @media (max-width: 480px) { .main { padding: 1.25rem 1rem 5rem; } }
+
+    /* DOCUMENT HEADER */
+    .document-header { margin-bottom: 2rem; }
+
+    .field-label {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-light);
+      margin-bottom: 5px;
+    }
+
+    .editable-title {
+      font-family: 'Lora', serif;
+      font-size: clamp(20px, 4vw, 28px);
+      font-weight: 600;
+      color: var(--ink);
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      width: 100%;
+      padding: 4px 0;
+      line-height: 1.3;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+    .editable-title:hover { border-bottom-color: var(--border); }
+    .editable-title:focus { border-bottom-color: var(--accent); }
+
+    .editable-body {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--ink-mid);
+      line-height: 1.8;
+      border: none;
+      border-left: 3px solid transparent;
+      background: transparent;
+      width: 100%;
+      padding: 8px 12px;
+      resize: none;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+      min-height: 72px;
+      margin-top: 1rem;
+    }
+    .editable-body:hover, .editable-body:focus { border-left-color: var(--accent); background: var(--paper-warm); }
+
+    /* SECTION LABEL */
+    .section-label {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-light);
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    .col-config-bar {
+      display: flex;
+      align-items: center;
+      margin-bottom: 0.75rem;
+      gap: 12px;
+    }
+    .col-config-bar .section-label { flex: 1; margin-bottom: 0; }
+
+    /* TABLE WRAPPER */
+    .table-wrapper {
+      background: var(--paper-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      min-width: 480px;
+    }
+
+    thead tr { background: var(--paper-warm); }
+
+    th {
+      padding: 0;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+    th:last-child { border-right: none; }
+
+    .th-inner { display: flex; align-items: center; }
+
+    .th-input {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 11px 8px 11px 14px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .th-remove {
+      opacity: 0;
+      flex-shrink: 0;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: var(--danger);
+      font-size: 18px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      min-width: 32px;
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    th:hover .th-remove { opacity: 1; }
+    @media (pointer: coarse) { .th-remove { opacity: 0.45; } }
+
+    td {
+      padding: 0;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      vertical-align: top;
+    }
+    td:last-child { border-right: none; }
+    tr:last-child td { border-bottom: none; }
+
+    .td-inner { display: flex; align-items: flex-start; }
+
+    .td-input {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--ink);
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 11px 8px 11px 14px;
+      width: 100%;
+      min-height: 48px;
+      resize: none;
+      line-height: 1.6;
+      overflow: hidden;
+    }
+    .td-input:focus { background: #fdfcfa; }
+
+    .row-remove-wrap {
+      opacity: 0;
+      padding: 6px 4px 0;
+      flex-shrink: 0;
+      transition: opacity 0.15s;
+    }
+    tr:hover .row-remove-wrap { opacity: 1; }
+    @media (pointer: coarse) { .row-remove-wrap { opacity: 0.45; } }
+
+    .row-remove {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: var(--ink-light);
+      font-size: 18px;
+      padding: 4px;
+      border-radius: 4px;
+      min-width: 30px;
+      min-height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s, background 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .row-remove:hover, .row-remove:active { color: var(--danger); background: var(--danger-light); }
+
+    .table-footer {
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      background: var(--paper-warm);
+    }
+
+    /* MOBILE CARD LAYOUT */
+    @media (max-width: 600px) {
+      .table-scroll { overflow-x: visible; }
+      table { min-width: 0; table-layout: auto; }
+      table, thead, tbody, th, td, tr { display: block; width: 100%; }
+      thead { display: none; }
+
+      tbody tr {
+        border-bottom: 1px solid var(--border);
+        padding: 14px 14px 10px;
+        position: relative;
+      }
+      tbody tr:last-child { border-bottom: none; }
+
+      td {
+        border: none;
+        padding: 0;
+        margin-bottom: 12px;
+      }
+      td:last-child { margin-bottom: 4px; }
+
+      td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--ink-light);
+        margin-bottom: 5px;
+      }
+
+      .td-inner { flex-direction: column; }
+
+      .td-input {
+        font-size: 15px;
+        padding: 9px 12px;
+        background: var(--paper-warm);
+        border-radius: 6px;
+        min-height: 44px;
+        width: 100%;
+      }
+      .td-input:focus { background: #eeecea; }
+
+      .row-remove-wrap {
+        opacity: 1;
+        position: absolute;
+        top: 12px;
+        right: 10px;
+        padding: 0;
+      }
+      .row-remove { color: var(--danger); opacity: 0.55; font-size: 20px; min-width: 36px; min-height: 36px; }
+
+      /* Mobile column editor (shown above table body) */
+      .mobile-col-editor {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border);
+        background: var(--paper-warm);
+      }
+      .mobile-col-label {
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--ink-light);
+        margin-bottom: 2px;
+      }
+      .mobile-col-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--paper-card);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 2px 6px 2px 12px;
+      }
+      .mobile-col-item input {
+        flex: 1;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--ink);
+        background: transparent;
+        border: none;
+        outline: none;
+        padding: 9px 0;
+        min-width: 0;
+      }
+      .mobile-col-rm {
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        color: var(--danger);
+        opacity: 0.6;
+        font-size: 18px;
+        min-width: 36px;
+        min-height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .mobile-col-rm:active { background: var(--danger-light); opacity: 1; }
+    }
+    @media (min-width: 601px) { .mobile-col-editor { display: none !important; } }
+
+    /* PREVIEW */
+    .preview-section { margin-top: 2rem; }
+
+    .preview-box {
+      background: var(--paper-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .preview-header {
+      background: var(--paper-warm);
+      border-bottom: 1px solid var(--border);
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .preview-dots { display: flex; gap: 5px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border); }
+
+    .preview-code {
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--ink-mid);
+      padding: 1rem 1.25rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 260px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* FAB (mobile export button) */
+    .fab {
+      display: none;
+    }
+    @media (max-width: 480px) {
+      .fab {
+        display: flex;
+        position: fixed;
+        bottom: 20px;
+        right: 16px;
+        z-index: 200;
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: 50px;
+        padding: 13px 20px;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 14px;
+        font-weight: 500;
+        gap: 8px;
+        align-items: center;
+        cursor: pointer;
+        box-shadow: 0 4px 20px rgba(44,95,74,0.4);
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div style="display:flex;align-items:center;">
+    <span class="app-logo">Objetivos</span>
+    <span class="app-label">editor</span>
+  </div>
+  <div class="top-bar-actions">
+    <button class="btn btn-ghost btn-sm" onclick="refreshPreview()">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M14 8A6 6 0 1 1 8 2M8 2l2.5 2.5M8 2l2.5-2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="btn-label">Atualizar</span>
+    </button>
+    <button class="btn btn-ghost btn-sm" onclick="exportPdf()">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M4 2.75h5.5L13 6.25V13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3.75a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9.5 2.75V6.5H13" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M5.25 10.25h5.5M5.25 8.25h2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span class="btn-label">Exportar PDF</span>
+    </button>
+    <button class="btn btn-primary btn-sm hide-mobile" onclick="exportMarkdown()">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M3 12l4-4 4 4M7 8V3m6 9v1a1 1 0 01-1 1H4a1 1 0 01-1-1v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="btn-label">Exportar .md</span>
+    </button>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="document-header">
+    <div class="field-label">Título</div>
+    <input class="editable-title" id="doc-title" type="text"
+      value="" placeholder="Título do documento" />
+    <div class="field-label" style="margin-top:1.25rem;">Introdução</div>
+    <textarea class="editable-body" id="doc-body" rows="4" placeholder="Escreva uma introdução..."></textarea>
+  </div>
+
+  <div class="col-config-bar">
+    <div class="section-label" style="flex:1;margin-bottom:0;">Tabela</div>
+    <button class="btn btn-ghost btn-sm" onclick="addColumn()">+ Coluna</button>
+  </div>
+
+  <div class="table-wrapper" id="table-wrapper">
+    <div id="mobile-col-editor" class="mobile-col-editor" style="display:none;"></div>
+    <div class="table-scroll">
+      <table id="goals-table">
+        <thead><tr id="header-row"></tr></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+    <div class="table-footer">
+      <button class="btn btn-ghost btn-sm" onclick="addRow()">+ Linha</button>
+    </div>
+  </div>
+
+  <div class="preview-section">
+    <div class="section-label">Preview Markdown</div>
+    <div class="preview-box">
+      <div class="preview-header">
+        <div class="preview-dots">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+        <span style="font-size:12px;color:var(--ink-light);">objetivos.md</span>
+        <div style="width:48px;"></div>
+      </div>
+      <pre class="preview-code" id="markdown-preview"></pre>
+    </div>
+  </div>
+
+</div>
+
+<button class="fab" onclick="exportMarkdown()">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 12l4-4 4 4M7 8V3m6 9v1a1 1 0 01-1 1H4a1 1 0 01-1-1v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  Exportar .md
+</button>
+
+<script>
+  const STORAGE_KEY = 'objetivos-editor';
+
+  const DEFAULT_COLUMNS = ['Coluna 1', 'Coluna 2', 'Coluna 3'];
+  const DEFAULT_ROWS = [['', '', '']];
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return null;
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        title: document.getElementById('doc-title').value,
+        body: document.getElementById('doc-body').value,
+        columns: columns,
+        rows: rows
+      }));
+    } catch (_) {}
+  }
+
+  const saved = loadState();
+  let columns = saved ? saved.columns : [...DEFAULT_COLUMNS];
+  let rows = saved ? saved.rows.map(r => [...r]) : DEFAULT_ROWS.map(r => [...r]);
+
+  const isMobile = () => window.innerWidth <= 600;
+
+  function buildMobileColEditor() {
+    const el = document.getElementById('mobile-col-editor');
+    if (!isMobile()) { el.style.display = 'none'; return; }
+    el.style.display = 'flex';
+    el.innerHTML = '<div class="mobile-col-label">Colunas</div>';
+    columns.forEach((col, ci) => {
+      const item = document.createElement('div');
+      item.className = 'mobile-col-item';
+
+      const badge = document.createElement('span');
+      badge.style.cssText = 'font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-light);flex-shrink:0;';
+      badge.textContent = `C${ci + 1}`;
+
+      const inp = document.createElement('input');
+      inp.value = col;
+      inp.placeholder = 'Nome da coluna';
+      inp.addEventListener('input', () => {
+        columns[ci] = inp.value;
+        // Update data-label on tds for this column
+        document.querySelectorAll(`#table-body tr`).forEach(tr => {
+          const td = tr.querySelectorAll('td')[ci];
+          if (td) td.setAttribute('data-label', inp.value);
+        });
+        refreshPreview();
+      });
+
+      item.appendChild(badge);
+      item.appendChild(inp);
+
+      if (columns.length > 1) {
+        const rm = document.createElement('button');
+        rm.className = 'mobile-col-rm';
+        rm.textContent = '×';
+        rm.addEventListener('click', () => removeColumn(ci));
+        item.appendChild(rm);
+      }
+
+      el.appendChild(item);
+    });
+  }
+
+  function buildTable() {
+    const headerRow = document.getElementById('header-row');
+    const tbody = document.getElementById('table-body');
+    headerRow.innerHTML = '';
+    tbody.innerHTML = '';
+
+    columns.forEach((col, ci) => {
+      const th = document.createElement('th');
+      const inner = document.createElement('div');
+      inner.className = 'th-inner';
+
+      const inp = document.createElement('input');
+      inp.className = 'th-input';
+      inp.value = col;
+      inp.placeholder = 'Nome da coluna';
+      inp.addEventListener('input', () => { columns[ci] = inp.value; refreshPreview(); });
+
+      const rm = document.createElement('button');
+      rm.className = 'th-remove';
+      rm.title = 'Remover coluna';
+      rm.textContent = '×';
+      rm.addEventListener('click', () => removeColumn(ci));
+
+      inner.appendChild(inp);
+      if (columns.length > 1) inner.appendChild(rm);
+      th.appendChild(inner);
+      headerRow.appendChild(th);
+    });
+
+    rows.forEach((row, ri) => {
+      const tr = document.createElement('tr');
+      while (row.length < columns.length) row.push('');
+      while (row.length > columns.length) row.pop();
+
+      columns.forEach((colName, ci) => {
+        const td = document.createElement('td');
+        td.setAttribute('data-label', colName);
+
+        const inner = document.createElement('div');
+        inner.className = 'td-inner';
+
+        const ta = document.createElement('textarea');
+        ta.className = 'td-input';
+        ta.value = row[ci] || '';
+        ta.rows = 2;
+        ta.placeholder = '...';
+        ta.addEventListener('input', () => {
+          rows[ri][ci] = ta.value;
+          autoResize(ta);
+          refreshPreview();
+        });
+        ta.addEventListener('focus', () => autoResize(ta));
+
+        inner.appendChild(ta);
+
+        if (ci === columns.length - 1) {
+          const wrap = document.createElement('div');
+          wrap.className = 'row-remove-wrap';
+          const rb = document.createElement('button');
+          rb.className = 'row-remove';
+          rb.title = 'Remover linha';
+          rb.textContent = '×';
+          rb.addEventListener('click', () => removeRow(ri));
+          wrap.appendChild(rb);
+          inner.appendChild(wrap);
+        }
+
+        td.appendChild(inner);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+
+    buildMobileColEditor();
+    refreshPreview();
+    setTimeout(() => document.querySelectorAll('.td-input').forEach(autoResize), 0);
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.max(44, el.scrollHeight) + 'px';
+  }
+
+  function addRow() {
+    rows.push(new Array(columns.length).fill(''));
+    buildTable();
+    setTimeout(() => {
+      const inputs = document.querySelectorAll('.td-input');
+      if (inputs.length) inputs[inputs.length - columns.length].focus();
+    }, 60);
+  }
+
+  function removeRow(ri) {
+    if (rows.length === 1) { rows[ri] = new Array(columns.length).fill(''); buildTable(); return; }
+    rows.splice(ri, 1);
+    buildTable();
+  }
+
+  function addColumn() {
+    columns.push('Nova coluna');
+    rows.forEach(r => r.push(''));
+    buildTable();
+    setTimeout(() => {
+      if (isMobile()) {
+        const inputs = document.querySelectorAll('#mobile-col-editor input');
+        if (inputs.length) inputs[inputs.length - 1].focus();
+      } else {
+        const ths = document.querySelectorAll('.th-input');
+        if (ths.length) ths[ths.length - 1].focus();
+      }
+    }, 60);
+  }
+
+  function removeColumn(ci) {
+    if (columns.length === 1) return;
+    columns.splice(ci, 1);
+    rows.forEach(r => r.splice(ci, 1));
+    buildTable();
+  }
+
+  function generateMarkdown() {
+    const title = document.getElementById('doc-title').value.trim();
+    const body = document.getElementById('doc-body').value.trim();
+
+    const colWidths = columns.map((col, ci) => {
+      let max = col.length;
+      rows.forEach(r => { if ((r[ci] || '').length > max) max = r[ci].length; });
+      return Math.max(max, 3);
+    });
+
+    const pad = (text, w) => ' ' + (text || '').padEnd(w) + ' ';
+    const header = '|' + columns.map((c, i) => pad(c, colWidths[i])).join('|') + '|';
+    const sep = '|' + colWidths.map(w => '-'.repeat(w + 2)).join('|') + '|';
+    const dataLines = rows.map(r =>
+      '|' + columns.map((_, i) => pad(r[i] || '', colWidths[i])).join('|') + '|'
+    );
+
+    return `# ${title}\n\n${body}\n\n${header}\n${sep}\n${dataLines.join('\n')}\n`;
+  }
+
+  function refreshPreview() {
+    document.getElementById('markdown-preview').textContent = generateMarkdown();
+    saveState();
+  }
+
+  function exportMarkdown() {
+    const md = generateMarkdown();
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'objetivos.md';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function exportPdf() {
+    var title = document.getElementById('doc-title').value.trim() || 'Objetivos';
+    var body = document.getElementById('doc-body').value.trim();
+
+    var doc = document.implementation.createHTMLDocument(title + ' - PDF');
+    doc.documentElement.setAttribute('lang', 'pt');
+
+    var style = doc.createElement('style');
+    style.textContent = [
+      '* { box-sizing: border-box; }',
+      '@page { size: A4; margin: 16mm; }',
+      'body { margin:0; font-family: Arial, sans-serif; color:#1a1814; background:#fff; }',
+      '.sheet { width:100%; }',
+      '.eyebrow { font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:#2c5f4a; margin-bottom:10px; }',
+      'h1 { font-family: Georgia, serif; font-size:24px; line-height:1.25; margin:0 0 14px; }',
+      '.intro { font-size:13px; line-height:1.7; color:#5a564f; white-space:pre-wrap; margin:0 0 22px; }',
+      'table { width:100%; border-collapse:collapse; table-layout:fixed; }',
+      'th, td { border:1px solid #d8d2c8; padding:10px 12px; text-align:left; vertical-align:top; font-size:12px; line-height:1.55; word-break:break-word; }',
+      'th { background:#f3f1ec; font-weight:600; }',
+      '@media print { .sheet { break-inside:avoid; } }'
+    ].join('\n');
+    doc.head.appendChild(style);
+
+    var main = doc.createElement('main');
+    main.className = 'sheet';
+
+    var eyebrow = doc.createElement('div');
+    eyebrow.className = 'eyebrow';
+    eyebrow.textContent = 'Objetivos';
+    main.appendChild(eyebrow);
+
+    var h1 = doc.createElement('h1');
+    h1.textContent = title;
+    main.appendChild(h1);
+
+    var intro = doc.createElement('p');
+    intro.className = 'intro';
+    intro.textContent = body;
+    main.appendChild(intro);
+
+    var table = doc.createElement('table');
+    var thead = doc.createElement('thead');
+    var headTr = doc.createElement('tr');
+    columns.forEach(function(col) {
+      var th = doc.createElement('th');
+      th.textContent = col || 'Coluna';
+      headTr.appendChild(th);
+    });
+    thead.appendChild(headTr);
+    table.appendChild(thead);
+
+    var tbody = doc.createElement('tbody');
+    rows.forEach(function(row) {
+      var tr = doc.createElement('tr');
+      columns.forEach(function(_, ci) {
+        var td = doc.createElement('td');
+        td.textContent = row[ci] || '';
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    main.appendChild(table);
+    doc.body.appendChild(main);
+
+    var html = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var w = window.open(url, '_blank');
+    if (!w) {
+      alert('Não foi possível abrir a janela. Verifique se pop-ups estão bloqueados.');
+      URL.revokeObjectURL(url);
+      return;
+    }
+    w.addEventListener('afterprint', function() { w.close(); });
+    w.onload = function() {
+      URL.revokeObjectURL(url);
+      w.focus();
+      w.print();
+    };
+  }
+
+  function autoResizeBody() {
+    const el = document.getElementById('doc-body');
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  }
+
+  document.getElementById('doc-title').addEventListener('input', refreshPreview);
+  document.getElementById('doc-body').addEventListener('input', () => { autoResizeBody(); refreshPreview(); });
+
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(buildMobileColEditor, 150);
+  });
+
+  if (saved) {
+    document.getElementById('doc-title').value = saved.title || '';
+    document.getElementById('doc-body').value = saved.body || '';
+  }
+
+  buildTable();
+  autoResizeBody();
+</script>
+</body>
+</html>
